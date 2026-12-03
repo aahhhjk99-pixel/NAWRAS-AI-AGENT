@@ -1,19 +1,37 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LogOut, ShieldCheck } from "lucide-react";
 import { AuthScreen } from "./components/AuthScreen";
+import { ParcelLookupPanel } from "./components/ParcelLookupPanel";
 import { Sidebar } from "./components/Sidebar";
 import { ChatPanel } from "./components/ChatPanel";
 import { useAuth } from "./hooks/useAuth";
 import { useChat } from "./hooks/useChat";
 import { env } from "./config/env";
-import { getNawrasIntegrationStatus } from "./services/integration";
+import { checkNawrasIntegrationStatus, getNawrasIntegrationStatus } from "./services/integration";
 
 export default function App() {
   const auth = useAuth();
   const chat = useChat(auth.session?.user.id ?? null);
   const [accountError, setAccountError] = useState<string | null>(null);
-  const integration = getNawrasIntegrationStatus();
+  const [integration, setIntegration] = useState(getNawrasIntegrationStatus);
   const connectionState = env.hasSupabaseConfig ? "configured" : "setup_required";
+
+  useEffect(() => {
+    if (!auth.session) {
+      setIntegration(getNawrasIntegrationStatus());
+      return;
+    }
+
+    let cancelled = false;
+    setIntegration(getNawrasIntegrationStatus());
+    void checkNawrasIntegrationStatus().then((status) => {
+      if (!cancelled) setIntegration(status);
+    }).catch(() => {
+      if (!cancelled) setIntegration(getNawrasIntegrationStatus());
+    });
+
+    return () => { cancelled = true; };
+  }, [auth.session?.user.id]);
 
   if (auth.loading) {
     return (
@@ -68,11 +86,13 @@ export default function App() {
             <span className="safe-badge">وضع آمن</span>
           </section>
 
-          <div className="integration-notice" role="note">
-            <strong>تكامل النورس: معاينة فقط</strong>
+          <div className="integration-notice" role="status" aria-live="polite">
+            <strong>{integration.executionEnabled ? "تكامل النورس: قراءة فقط" : "تكامل النورس: غير مفعّل"}</strong>
             <span>{integration.note}</span>
           </div>
           {accountError && <div className="error-banner" role="alert">{accountError}</div>}
+
+          <ParcelLookupPanel enabled={integration.executionEnabled} />
 
           <ChatPanel
             messages={chat.messages}

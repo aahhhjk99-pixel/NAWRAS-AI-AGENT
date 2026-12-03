@@ -5,7 +5,7 @@
 - الخلفية المستقلة منشورة، لكن آخر فحص إنتاجي أظهر `integrationEnabled:false` و`writesEnabled:false`؛ لذلك لا يُجرى بحث في بوابة النورس حتى تتغير الحالة ويُتحقق منها.
 - وظيفة Supabase `nawras-bridge` منشورة بالإصدار 9 و`verify_jwt=true`؛ allowlist محصور في `integration.status` و`parcel.lookup`، دون مسار معاينة أو تأكيد أو كتابة.
 - لم تُنشأ أو تُعدّل أو تُحذف أي سجلات في بوابة النورس، ولم ينجح بعد بحث فعلي للطرد `4867579`.
-- فحص الحالة المحمي منشور، وصفحة GitHub Pages محدثة. إعادة نشر الخلفية لاستيعاب إعداد الإنتاج قيد الانتظار؛ آخر فحص أثناءها ما زال `integrationEnabled:false` و`writesEnabled:false`.
+- فحص الحالة المحمي منشور، وصفحة GitHub Pages محدثة، وأُعيد نشر الخلفية. آخر فحص بعدها ما زال `integrationEnabled:false` و`writesEnabled:false`؛ قيمة علم القراءة الإنتاجي تتطلب تحديثاً محمياً، والبحث يبقى مغلقاً.
 
 ## خلفية RPA مستقلة مع بقاء الواجهة على GitHub Pages
 

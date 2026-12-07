@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const MAX_BODY_BYTES = 8_192;
+const BRIDGE_BASE_URL = new URL("https://nawrasbridge-fytnkqby.manus.space");
 const parcelCode = (value: unknown): value is string =>
   typeof value === "string" && value.trim().length > 0 && value.trim().length <= 100 && !/[\u0000-\u001f\u007f]/u.test(value);
 
@@ -119,15 +120,6 @@ Deno.serve(async (request: Request) => {
   const bearer = authHeader.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!bearer) return response(request, { error: "unauthorized" }, 401);
 
-  const bridgeUrl = env("NAWRAS_BRIDGE_URL");
-  const bridgeToken = env("NAWRAS_BRIDGE_TOKEN");
-  if (!bridgeUrl || !bridgeToken) return response(request, { error: "bridge_not_configured" }, 503);
-  let parsedUrl: URL;
-  try { parsedUrl = new URL(bridgeUrl); } catch { return response(request, { error: "bridge_not_configured" }, 503); }
-  if (parsedUrl.protocol !== "https:" || parsedUrl.username || parsedUrl.password || parsedUrl.search || parsedUrl.hash) {
-    return response(request, { error: "bridge_not_configured" }, 503);
-  }
-
   let body: Record<string, unknown>;
   try {
     const raw = await readLimitedText(request);
@@ -150,17 +142,21 @@ Deno.serve(async (request: Request) => {
     if (!operation.permission.some((permission) => caller.permissions.has(permission))) {
       return response(request, { error: "forbidden" }, 403);
     }
+    const bridgeToken = operation.method === "GET" ? null : env("NAWRAS_BRIDGE_TOKEN");
+    if (operation.method !== "GET" && !bridgeToken) {
+      return response(request, { error: "bridge_not_configured" }, 503);
+    }
 
     const requestId = crypto.randomUUID();
     const payload = { ...body };
     delete payload.action;
     const isRead = operation.method === "GET";
-    const upstream = await fetch(new URL(operation.path, parsedUrl), {
+    const upstream = await fetch(new URL(operation.path, BRIDGE_BASE_URL), {
       method: operation.method,
       ...(isRead ? {} : {
         headers: {
           "Content-Type": "application/json",
-          "x-bridge-token": bridgeToken,
+          "x-bridge-token": bridgeToken ?? "",
           "x-bridge-actor-id": caller.userId,
           "x-request-id": requestId
         },
